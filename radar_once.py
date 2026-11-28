@@ -28,10 +28,14 @@ from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid, parseaddr
 from pathlib import Path
 
+from ai_reply import collect_sites, generate_reply
+
 TOKEN = os.environ.get("TG_TOKEN", "").strip()
 OWNER_ENV = os.environ.get("TG_CHAT", "").strip()
 EMAIL_USER = os.environ.get("EMAIL_USER", "").strip()
 EMAIL_PASS = os.environ.get("EMAIL_PASS", "").strip()
+DEEPSEEK_KEY = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+AUTO_REPLY = os.environ.get("AUTO_REPLY", "1").strip() != "0"
 STATE = Path("state.json")
 PORTFOLIO = "https://droogdkpw-commits.github.io/my-portfolio/"
 
@@ -174,6 +178,11 @@ def email_watch(state: dict, owner: int) -> None:
                     f"↩️ Ответить: <code>/email {esc(sender)} ваш текст</code>"
                 )
                 send(owner, text)
+            if not state.get("muted"):
+                try:
+                    maybe_auto_reply(msg, sender, frm, subj, body, state, owner)
+                except Exception as exc:
+                    log(f"auto-reply error: {type(exc).__name__}: {exc}")
             state["emails"] = int(state.get("emails", 0)) + 1
             log(f"email from {sender}: {subj[:60]}")
         except Exception as exc:
@@ -239,6 +248,92 @@ def spam_watch(state: dict, owner: int) -> None:
         log(f"spam watch error: {type(exc).__name__}: {exc}")
 
 
+AUTO_REPLIES_THIS_RUN = 0
+SKIP_AUTO_DOMAINS = {
+    "formsubmit.co", "github.com", "github.io", "google.com", "googlemail.com",
+    "firefox.com", "mozilla.org", "telegram.org", "t.me", "vk.com", "yandex.ru",
+}
+AUTO_SKIP_WORDS = (
+    "unsubscribe", "отпис", "не беспоко", "удалите меня", "out of office",
+    "автоответ", "delivery status", "undelivered", "spam",
+)
+
+
+def send_email_reply(original, to_addr: str, subject: str, body: str) -> None:
+    msg = EmailMessage()
+    msg["From"] = formataddr(("Владислав, DROOG.DIGITAL", EMAIL_USER))
+    msg["To"] = to_addr
+    msg["Subject"] = subject if subject.lower().startswith("re:") else "Re: " + subject
+    msg["Date"] = formatdate(localtime=True)
+    msg["Message-ID"] = make_msgid(domain="droog.digital")
+    msg["Reply-To"] = EMAIL_USER
+    original_id = original.get("Message-ID")
+    if original_id:
+        msg["In-Reply-To"] = original_id
+        msg["References"] = original_id
+    msg.set_content(body)
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=45, context=ssl.create_default_context()) as s:
+        s.login(EMAIL_USER, EMAIL_PASS)
+        s.send_message(msg)
+
+
+def maybe_auto_reply(original, sender: str, frm: str, subject: str, body: str, state: dict, owner: int) -> None:
+    global AUTO_REPLIES_THIS_RUN
+    if not AUTO_REPLY or state.get("autoreply_off") or not DEEPSEEK_KEY:
+        return
+    if not sender or "@" not in sender:
+        return
+    domain = sender.split("@")[-1].lower()
+    if domain in SKIP_AUTO_DOMAINS:
+        return
+    low = (subject + " " + body).lower()
+    if any(w in low for w in AUTO_SKIP_WORDS):
+        log(f"auto-reply skipped (auto/negative content): {sender}")
+        return
+    now = int(time.time())
+    replied = state.get("auto_replied", {})
+    if now - int(replied.get(sender, 0)) < 86400:
+        log(f"auto-reply skipped (already replied 24h): {sender}")
+        return
+    today = datetime.now().strftime("%Y-%m-%d")
+    if state.get("auto_reply_day") != today:
+        state["auto_reply_day"] = today
+        state["auto_reply_count"] = 0
+    if int(state.get("auto_reply_count", 0)) >= 20:
+        log("auto-reply skipped (daily cap)")
+        return
+    if AUTO_REPLIES_THIS_RUN >= 3:
+        log("auto-reply skipped (run cap)")
+        return
+
+    site_text = collect_sites(sender, body)
+    result = generate_reply(sender, subject, body, site_text, DEEPSEEK_KEY)
+    intent = result.get("intent", "question")
+    try:
+        confidence = float(result.get("confidence", 0))
+    except Exception:
+        confidence = 0.0
+    reply_body = (result.get("reply_body") or "").strip()
+    if intent not in ("interest", "question") or confidence < 0.55 or len(reply_body) < 80:
+        log(f"auto-reply skipped: intent={intent} conf={confidence}")
+        if owner and intent in ("negative", "unsubscribe"):
+            send(owner, f"🤖 Автоответ не отправлен ({intent}) — {esc(sender)}")
+        return
+
+    send_email_reply(original, sender, result.get("reply_subject") or subject, reply_body)
+    state.setdefault("auto_replied", {})[sender] = now
+    state["auto_reply_count"] = int(state.get("auto_reply_count", 0)) + 1
+    state["auto_replies"] = int(state.get("auto_replies", 0)) + 1
+    AUTO_REPLIES_THIS_RUN += 1
+    send(owner,
+         "🤖 <b>АВТООТВЕТ ОТПРАВЛЕН КЛИЕНТУ</b>\n\n"
+         f"👤 {esc(sender)}\n"
+         f"✉️ {esc(result.get('reply_subject') or subject)}\n"
+         f"🎯 intent={esc(intent)} · conf={confidence:.2f}\n\n"
+         f"{esc(reply_body[:1300])}")
+    log(f"auto-reply sent to {sender} (intent={intent}, conf={confidence:.2f})")
+
+
 def email_reply(to_addr: str, body: str) -> None:
     msg = EmailMessage()
     msg["From"] = formataddr(("Владислав, DROOG.DIGITAL", EMAIL_USER))
@@ -302,14 +397,21 @@ def telegram_watch(state: dict) -> int:
         cmd = cmd.strip().lower()
         rest = rest.strip()
         if cmd in ("/start", "start"):
-            send(owner, "🛰 <b>DROOG CLIENT RADAR</b>\n\n/status — статус\n/mute — тишина\n/unmute — включить\n/reply &lt;id&gt; текст\n/email адрес текст\n\n" + PORTFOLIO)
+            send(owner, "🛰 <b>DROOG CLIENT RADAR</b>\n\n/status — статус\n/mute — тишина\n/unmute — включить\n/autoreply on|off — умные автоответы\n/reply &lt;id&gt; текст\n/email адрес текст\n\n" + PORTFOLIO)
         elif cmd == "/status":
             send(owner,
                  "📊 <b>СТАТУС</b>\n\n"
                  f"Почта: {'muted' if state.get('muted') else 'включена'}\n"
+                 f"Автоответы: {'OFF' if state.get('autoreply_off') else 'ON'} · отправлено {state.get('auto_replies', 0)}\n"
                  f"Писем: {state.get('emails', 0)}\n"
                  f"Сообщений: {state.get('telegram', 0)}\n"
                  f"Бот: @{state.get('bot_username', '')}")
+        elif cmd == "/autoreply":
+            if rest in ("on", "off"):
+                state["autoreply_off"] = rest == "off"
+                send(owner, f"🤖 Умные автоответы: {'ON' if rest == 'on' else 'OFF'}")
+            else:
+                send(owner, f"Автоответы: {'OFF' if state.get('autoreply_off') else 'ON'}")
         elif cmd == "/mute":
             state["muted"] = True
             send(owner, "🔕 Уведомления о почте выключены")
