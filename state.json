@@ -1,10 +1,12 @@
 {
- "last_uid": 0,
- "seen": [],
- "offset": 0,
+ "last_uid": 628,
+ "seen": [
+  "<43c7eb581bc247a2aa9c1695020b2e89@baikalsr.ru>"
+ ],
+ "offset": 624297076,
  "muted": false,
- "emails": 0,
+ "emails": 1,
  "telegram": 0,
- "owner_chat_id": 0,
- "bot_username": ""
+ "owner_chat_id": 1215720277,
+ "bot_username": "BotAgent333pomogy_bot"
 }
