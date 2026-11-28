@@ -153,7 +153,7 @@ def email_watch(state: dict, owner: int) -> None:
                 continue
             if sender in {"mailer-daemon@googlemail.com", "postmaster@googlemail.com"}:
                 continue
-            if sender.startswith(("no-reply", "noreply", "notifications@", "news@")):
+            if sender.startswith(("no-reply", "noreply", "notifications@", "news@", "accounts@", "account@", "security@", "verify@", "support@", "mailer-daemon", "postmaster")):
                 continue
             subj = decode_hdr(msg.get("Subject")) or "(без темы)"
             body = plain_body(msg)
