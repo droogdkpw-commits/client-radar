@@ -1,0 +1,19 @@
+{
+ "last_uid": 628,
+ "seen": [
+  "<43c7eb581bc247a2aa9c1695020b2e89@baikalsr.ru>"
+ ],
+ "offset": 0,
+ "muted": false,
+ "emails": 1,
+ "telegram": 0,
+ "owner_chat_id": 0,
+ "bot_username": "BotAgent333pomogy_bot",
+ "auto_reply_day": "2026-11-28",
+ "auto_reply_count": 1,
+ "auto_replied": {
+  "consultant@baikalsr.ru": 1795867777
+ },
+ "auto_replies": 1,
+ "spam_last_uid": 79
+}
