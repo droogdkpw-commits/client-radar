@@ -182,6 +182,63 @@ def email_watch(state: dict, owner: int) -> None:
     imap.logout()
 
 
+def spam_watch(state: dict, owner: int) -> None:
+    """FormSubmit notifications may land in Spam — forward only those."""
+    if not EMAIL_USER or not EMAIL_PASS:
+        return
+    try:
+        imap = imaplib.IMAP4_SSL("imap.gmail.com", 993, timeout=40)
+        imap.login(EMAIL_USER, EMAIL_PASS)
+        selected = False
+        for box in ('"[Gmail]/&BCEEPwQwBDw-"', '"[Gmail]/Spam"'):
+            typ, _ = imap.select(box, readonly=True)
+            if typ == "OK":
+                selected = True
+                break
+        if not selected:
+            imap.logout()
+            return
+        typ, data = imap.uid("search", None, "ALL")
+        uids = [int(x) for x in (data[0].split() if data and data[0] else []) if x.isdigit()]
+        if not uids:
+            imap.logout()
+            return
+        max_uid = max(uids)
+        last = int(state.get("spam_last_uid") or 0)
+        if last == 0:
+            state["spam_last_uid"] = max_uid
+            imap.logout()
+            return
+        for uid in [u for u in uids if u > last]:
+            typ, d = imap.uid("fetch", str(uid), "(RFC822)")
+            if typ != "OK" or not d or not d[0]:
+                continue
+            msg = email.message_from_bytes(d[0][1])
+            frm = decode_hdr(msg.get("From"))
+            subj = decode_hdr(msg.get("Subject"))
+            if "formsubmit" not in frm.lower() and "заявка" not in subj.lower():
+                continue
+            body = plain_body(msg)
+            snippet = re.sub(r"\s+", " ", body).strip()[:700]
+            mid = msg.get("Message-ID", "")
+            seen = state.get("seen", [])
+            if mid and mid in seen:
+                continue
+            if mid:
+                state["seen"] = (seen + [mid])[-200:]
+            if owner and not state.get("muted"):
+                send(owner,
+                     "🔥 <b>ЗАЯВКА С САЙТА</b>\n\n"
+                     f"✉️ {esc(subj)}\n\n{esc(snippet) or '—'}\n\n"
+                     "↩️ Ответить: <code>/email адрес@mail.ru текст</code>")
+            state["emails"] = int(state.get("emails", 0)) + 1
+            log(f"formsubmit lead: {subj[:60]}")
+        state["spam_last_uid"] = max_uid
+        imap.logout()
+    except Exception as exc:
+        log(f"spam watch error: {type(exc).__name__}: {exc}")
+
+
 def email_reply(to_addr: str, body: str) -> None:
     msg = EmailMessage()
     msg["From"] = formataddr(("Владислав, DROOG.DIGITAL", EMAIL_USER))
@@ -292,6 +349,10 @@ def main() -> int:
             email_watch(state, owner)
         except Exception as exc:
             log(f"email watch failed: {type(exc).__name__}: {exc}")
+        try:
+            spam_watch(state, owner)
+        except Exception as exc:
+            log(f"spam watch failed: {type(exc).__name__}: {exc}")
     else:
         log("owner not registered yet — waiting for /start")
     save_state(state)
