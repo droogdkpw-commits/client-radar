@@ -1,18 +1,23 @@
 {
- "last_uid": 647,
+ "last_uid": 653,
  "seen": [
   "<43c7eb581bc247a2aa9c1695020b2e89@baikalsr.ru>",
   "<2f2de997-2fa4-49aa@bd58-eccc930eb79e>",
-  "<010001a2283dd8b7-e218700e-0c75-4f7e-8e82-6f2536b77896-000000@email.amazonses.com>"
+  "<010001a2283dd8b7-e218700e-0c75-4f7e-8e82-6f2536b77896-000000@email.amazonses.com>",
+  "<6b0c68b6.2d038f7f.106933.af4fSMTPIN_ADDED_MISSING@mx.google.com>",
+  "<6b0c6a5f.3eb3ba76.3940d0.99a8SMTPIN_ADDED_MISSING@mx.google.com>",
+  "<6b0c6b98.5b57d978.24edc6.cf9aSMTPIN_ADDED_MISSING@mx.google.com>",
+  "<6b0c6c4e.25730c5f.27d792.52b1SMTPIN_ADDED_MISSING@mx.google.com>",
+  "<I5GI30UJYUU4.EV0J5ETDYHX8@app>"
  ],
  "offset": 624297076,
  "muted": false,
- "emails": 3,
+ "emails": 8,
  "telegram": 0,
  "owner_chat_id": 1215720277,
  "bot_username": "BotAgent333pomogy_bot",
- "auto_reply_day": "2026-11-28",
- "auto_reply_count": 1,
+ "auto_reply_day": "2026-11-29",
+ "auto_reply_count": 0,
  "auto_replied": {
   "consultant@baikalsr.ru": 1795867777
  },
