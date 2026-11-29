@@ -1,12 +1,13 @@
 {
- "last_uid": 646,
+ "last_uid": 647,
  "seen": [
   "<43c7eb581bc247a2aa9c1695020b2e89@baikalsr.ru>",
-  "<2f2de997-2fa4-49aa@bd58-eccc930eb79e>"
+  "<2f2de997-2fa4-49aa@bd58-eccc930eb79e>",
+  "<010001a2283dd8b7-e218700e-0c75-4f7e-8e82-6f2536b77896-000000@email.amazonses.com>"
  ],
  "offset": 624297076,
  "muted": false,
- "emails": 2,
+ "emails": 3,
  "telegram": 0,
  "owner_chat_id": 1215720277,
  "bot_username": "BotAgent333pomogy_bot",
