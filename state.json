@@ -1,5 +1,5 @@
 {
- "last_uid": 719,
+ "last_uid": 720,
  "seen": [
   "<43c7eb581bc247a2aa9c1695020b2e89@baikalsr.ru>",
   "<2f2de997-2fa4-49aa@bd58-eccc930eb79e>",
@@ -16,15 +16,16 @@
   "<010001a2441d94a2-df2b0f8c-f57d-42b3-93b7-6901487473f4-000000@email.amazonses.com>",
   "<65c4aff4-0137-41ee@a401-b588f86b8c38>",
   "<4jkCzL1wjbz21tn@mrelay-bulk4.hh.ru>",
-  "<1d4eb955-81c6-4901@af1b-ce30aaf55a1c>"
+  "<1d4eb955-81c6-4901@af1b-ce30aaf55a1c>",
+  "<6b19cdf5.a3dc0e5b.11ff51.1507SMTPIN_ADDED_MISSING@mx.google.com>"
  ],
  "offset": 624297076,
  "muted": false,
- "emails": 16,
+ "emails": 17,
  "telegram": 0,
  "owner_chat_id": 1215720277,
  "bot_username": "BotAgent333pomogy_bot",
- "auto_reply_day": "2026-11-30",
+ "auto_reply_day": "2026-12-09",
  "auto_reply_count": 0,
  "auto_replied": {
   "consultant@baikalsr.ru": 1795867777
