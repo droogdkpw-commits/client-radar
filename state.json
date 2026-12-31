@@ -1,5 +1,5 @@
 {
- "last_uid": 772,
+ "last_uid": 774,
  "seen": [
   "<43c7eb581bc247a2aa9c1695020b2e89@baikalsr.ru>",
   "<2f2de997-2fa4-49aa@bd58-eccc930eb79e>",
@@ -30,11 +30,12 @@
   "<00fcfe6d-26bf-46ed@a56f-9a0eb60d1e91>",
   "<00e92379-77d3-4258@a83b-024944e6176c>",
   "<12fdc7cb-bee7-41ce@bc42-dcc04f370c1d>",
-  "<95f6fd2a-642d-4841@b1aa-1816d4110895>"
+  "<95f6fd2a-642d-4841@b1aa-1816d4110895>",
+  "<1ef9c392-6677-48b3@b3cf-34d8a27dd9d1>"
  ],
  "offset": 624297076,
  "muted": false,
- "emails": 30,
+ "emails": 31,
  "telegram": 0,
  "owner_chat_id": 1215720277,
  "bot_username": "BotAgent333pomogy_bot",
